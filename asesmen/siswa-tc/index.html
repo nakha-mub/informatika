@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Ujian Online Siswa TC</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- NAVBAR ATAS -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand" onclick="handleBrandClick()">
+        <span class="brand-badge">SMANKO SULSEL</span>
+        <span>Portal Ujian Online Siswa TC</span>
+      </div>
+      <div class="nav-actions">
+        <button id="btnNavHome" class="btn btn-ghost" onclick="handleBrandClick()">Beranda</button>
+        <button id="btnNavAdmin" class="btn btn-outline" onclick="openAdminAccess()">Menu Admin</button>
+        <button id="btnLogoutAdmin" class="btn btn-danger hidden" onclick="logoutAdmin()">Keluar Admin</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- LOADING OVERLAY -->
+    <div id="loader" class="loader-box hidden">
+      <div class="spinner"></div>
+      <p id="loaderText">Memuat data dari server...</p>
+    </div>
+
+    <!-- HALAMAN 1: BERANDA (PILIH TINGKATAN KELAS) -->
+    <section id="viewHome" class="view-section">
+      <div class="hero-card">
+        <h1>Sistem Asesmen Berbasis Komputer Mata Pelajaran Informatika untuk Siswa TC<br>
+          <small><small>Guru: Naufal Khalil Mubarak Masbah, S.T., Gr.</small></small>
+        </h1>
+        <p>Silakan pilih tingkatan kelas Anda di bawah ini untuk memulai mengerjakan soal ujian.</p>
+      </div>
+      <div id="classGrid" class="class-grid"></div>
+    </section>
+
+    <!-- HALAMAN 2: FORM UJIAN PESERTA DIDIK (GAYA GOOGLE FORM) -->
+    <section id="viewExam" class="view-section hidden">
+      <div class="gform-wrapper">
+        <!-- Banner Status Pengawasan -->
+        <div class="proctor-banner">
+          <span>🔒 Mode Pengawasan Aktif: Dilarang berpindah tab atau keluar dari jendela ujian!</span>
+          <span class="violation-badge">Pelanggaran: <strong id="violationCount">0</strong></span>
+        </div>
+
+        <!-- Header Judul dari B1 -->
+        <div class="gform-card gform-header-card">
+          <div class="gform-top-stripe"></div>
+          <h2 id="examTitle" class="exam-title">Judul Ujian</h2>
+          <p class="exam-subtitle">Tingkatan Kelas: <strong id="examSheetLabel"></strong></p>
+        </div>
+
+        <!-- Identitas Peserta Didik -->
+        <div class="gform-card">
+          <div class="form-group">
+            <label for="inputNama">Nama Peserta Didik <span class="req">*</span></label>
+            <input type="text" id="inputNama" placeholder="Masukkan nama lengkap Anda" required />
+          </div>
+          <div class="form-group">
+            <label for="inputKelas">Kelas <span class="req">*</span></label>
+            <input type="text" id="inputKelas" placeholder="Contoh: XII 3 / XI 1" required />
+          </div>
+        </div>
+
+        <!-- Petunjuk Pengerjaan -->
+        <div class="gform-card instruction-card">
+          <p>Pilihlah salah satu jawaban yang paling tepat. Kerjakan dengan tenang</p>
+        </div>
+
+        <!-- Daftar Soal -->
+        <form id="examForm" onsubmit="submitExamAnswers(event)">
+          <div id="questionsContainer"></div>
+
+          <div class="exam-footer-actions">
+            <button type="button" class="btn btn-ghost" onclick="confirmLeaveExam()">← Kembali</button>
+            <button type="submit" class="btn btn-primary btn-lg">Kirim Jawaban</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- HALAMAN 3: BERHASIL KIRIM JAWABAN -->
+    <section id="viewSubmitted" class="view-section hidden">
+      <div class="gform-wrapper">
+        <div class="gform-card gform-header-card">
+          <div class="gform-top-stripe stripe-green"></div>
+          <h2>Jawaban Berhasil Dikirim!</h2>
+          <p id="submitSummary" class="exam-subtitle">Terima kasih telah menyelesaikan ujian dengan tertib.</p>
+          <div style="margin-top: 20px;">
+            <button class="btn btn-primary" onclick="goHome()">Kembali ke Halaman Utama</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HALAMAN 4: ADMIN DASHBOARD (GANTI TOKEN, PILIH SHEET & KOREKSI NILAI) -->
+    <section id="viewAdmin" class="view-section hidden">
+      <div class="admin-header-bar admin-flex-header">
+        <div>
+          <h2>Panel Admin & Koreksi Jawaban</h2>
+          <p>Kelola token ujian serta pilih sheet kelas untuk melihat hasil crosscheck dan mengubah skor.</p>
+        </div>
+
+        <!-- MENU GANTI TOKEN UJIAN -->
+        <div class="token-manager-card">
+          <label for="adminTokenInput">🔑 Token Ujian Aktif</label>
+          <div class="token-input-group">
+            <input type="text" id="adminTokenInput" placeholder="Masukkan token baru" />
+            <button type="button" class="btn btn-primary" onclick="saveNewToken()">Ganti Token</button>
+          </div>
+          <small id="tokenStatusMsg" class="token-hint">Token ini wajib dimasukkan siswa sebelum membuka soal.</small>
+        </div>
+      </div>
+
+      <!-- Tombol Per Sheet Kelas di Halaman Admin -->
+      <div id="adminClassGrid" class="class-grid admin-mini-grid"></div>
+
+      <!-- Tabel Hasil Jawaban Siswa -->
+      <div id="adminResultPanel" class="admin-panel hidden">
+        <div class="panel-top">
+          <div>
+            <h3 id="adminExamTitle">Hasil Ujian</h3>
+            <span class="badge-info" id="adminSheetBadge">Sheet: -</span>
+          </div>
+          <button class="btn btn-outline" onclick="reloadCurrentAdminSheet()">↻ Refresh Data</button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="result-table">
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Nama Peserta Didik</th>
+                <th>Kelas</th>
+                <th>Rincian Jawaban (Crosscheck Kunci)</th>
+                <th>Skor Otomatis</th>
+                <th>Ubah / Simpan Nilai</th>
+              </tr>
+            </thead>
+            <tbody id="adminTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL INPUT TOKEN UJIAN (UNTUK PESERTA DIDIK) -->
+  <div id="tokenModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Masukkan Token Ujian</h3>
+        <button class="close-btn" onclick="closeTokenModal()">&times;</button>
+      </div>
+      <p class="modal-desc">Anda akan memasuki ujian <strong>Kelas <span id="tokenTargetClass">-</span></strong>. Silakan masukkan token yang diberikan oleh pengawas.</p>
+      <form onsubmit="verifyTokenAndStartExam(event)">
+        <div class="form-group">
+          <label for="studentTokenInput">Token Ujian <span class="req">*</span></label>
+          <input type="text" id="studentTokenInput" placeholder="Ketik token ujian..." autocomplete="off" required />
+        </div>
+        <p id="tokenErrorMsg" class="error-text hidden"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" onclick="closeTokenModal()">Batal</button>
+          <button type="submit" class="btn btn-primary">Mulai Ujian</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL LOGIN ADMIN -->
+  <div id="loginModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Login Administrator</h3>
+        <button class="close-btn" onclick="closeLoginModal()">&times;</button>
+      </div>
+      <form onsubmit="handleAdminLogin(event)">
+        <div class="form-group">
+          <label for="adminUser">Username</label>
+          <input type="text" id="adminUser" placeholder="Masukkan username admin" required />
+        </div>
+        <div class="form-group">
+          <label for="adminPass">Password</label>
+          <input type="password" id="adminPass" placeholder="Masukkan password admin" required />
+        </div>
+        <p id="loginErrorMsg" class="error-text hidden"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" onclick="closeLoginModal()">Batal</button>
+          <button type="submit" class="btn btn-primary">Masuk</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- OVERLAY PERINGATAN ALARM ANTI-CURANG -->
+  <div id="cheatAlertModal" class="modal-backdrop alarm-backdrop hidden">
+    <div class="modal-card alarm-card">
+      <div class="alarm-icon">🚨</div>
+      <h2>PERINGATAN PELANGGARAN UJIAN!</h2>
+      <p>Sistem mendeteksi Anda meninggalkan halaman ujian (membuka tab lain atau berpindah aplikasi).</p>
+      <p class="alarm-sub">Segera kembali fokus ke halaman ujian dan tekan tombol di bawah untuk mematikan alarm.</p>
+      <button type="button" class="btn btn-danger btn-lg" style="width:100%; margin-top:16px;" onclick="acknowledgeAlarm()">
+        Saya Mengerti & Matikan Alarm
+      </button>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
