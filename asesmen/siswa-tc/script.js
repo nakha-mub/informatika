@@ -1,5 +1,5 @@
 // TEMPEL URL WEB APP APPS SCRIPT ANDA DI BAWAH INI:
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyLSPNp_XJygOC0aqaPkIJg5-tf6cxqpj2y_bt_lRyGINVtRiJUTuKcxt5yEorp3kX52Q/exec";
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxK-rI0mbEbqlYViRxtSvWfAoYYHhOAJ8O83CBPeylNbVcsxVfbT4h7NPRRb7F6EpQ4Fw/exec";
 
 let availableSheets = [];
 let pendingExamSheet = "";
@@ -118,7 +118,6 @@ async function verifyTokenAndStartExam(e) {
 
   if (!tokenVal) return;
 
-  // Inisialisasi izin AudioContext saat user menekan tombol (syarat browser modern)
   initAudioContext();
 
   showLoader(true, `Memverifikasi token & memuat soal kelas ${pendingExamSheet}...`);
@@ -139,7 +138,6 @@ async function verifyTokenAndStartExam(e) {
       currentQuestions = data.questions;
       renderQuestions(currentQuestions);
 
-      // Aktifkan mode pengawasan anti-pindah tab/window
       startExamSecurity();
 
       switchView("viewExam");
@@ -213,14 +211,12 @@ function stopExamSecurity() {
 }
 
 function setupAntiCheatListeners() {
-  // Deteksi saat siswa berpindah tab atau minimize browser
   document.addEventListener("visibilitychange", () => {
     if (isExamActive && document.hidden) {
       triggerAntiCheatAlarm();
     }
   });
 
-  // Deteksi saat siswa berpindah ke window/aplikasi lain (Alt+Tab / klik luar browser)
   window.addEventListener("blur", () => {
     if (isExamActive) {
       triggerAntiCheatAlarm();
@@ -239,7 +235,6 @@ function playAlarmSound() {
   initAudioContext();
   if (!audioCtx) return;
 
-  // Cegah interval ganda jika alarm sudah berbunyi
   if (alarmInterval) return;
 
   const beepSirine = () => {
@@ -249,7 +244,6 @@ function playAlarmSound() {
 
     osc.type = "sawtooth";
     const now = audioCtx.currentTime;
-    // Efek sirine naik-turun frekuensi (880Hz ke 1320Hz)
     osc.frequency.setValueAtTime(880, now);
     osc.frequency.linearRampToValueAtTime(1320, now + 0.25);
     osc.frequency.linearRampToValueAtTime(880, now + 0.5);
@@ -281,7 +275,7 @@ function acknowledgeAlarm() {
 }
 
 // =========================================================================
-// 4. KIRIM JAWABAN PESERTA DIDIK KE KOLOM K - X
+// 4. KIRIM JAWABAN PESERTA DIDIK
 // =========================================================================
 async function submitExamAnswers(e) {
   e.preventDefault();
@@ -299,6 +293,8 @@ async function submitExamAnswers(e) {
     answers.push(selected ? selected.value : "");
   }
 
+  const recordedViolations = violationCount;
+
   showLoader(true, "Mengirim jawaban Anda ke server...");
   try {
     const res = await fetch(SCRIPT_URL, {
@@ -308,12 +304,12 @@ async function submitExamAnswers(e) {
         sheet: currentExamSheet,
         nama: nama,
         kelas: kelas,
+        violations: recordedViolations,
         answers: answers
       })
     });
     const result = await res.json();
     if (result.status === "success") {
-      // Matikan pengawasan & alarm karena ujian sudah selesai dikirim
       stopExamSecurity();
 
       document.getElementById("submitSummary").textContent =
@@ -455,7 +451,7 @@ function renderAdminClasses() {
     const card = document.createElement("div");
     card.className = `class-card ${currentAdminSheet === sheetName ? "active-sheet" : ""}`;
     card.innerHTML = `
-      <div class="class-icon"><code>INF</code></div>
+      <div class="class-icon">${escapeHtml(sheetName)}</div>
       <h3>Hasil Kelas ${escapeHtml(sheetName)}</h3>
       <span>Klik untuk lihat & koreksi nilai</span>
     `;
@@ -465,7 +461,7 @@ function renderAdminClasses() {
 }
 
 // =========================================================================
-// 6. TAMPILKAN HASIL CROSSCHECK & UBAH SKOR MANUAL DI ADMIN
+// 6. TAMPILKAN HASIL CROSSCHECK, WAKTU KIRIM, PELANGGARAN & UBAH SKOR DI ADMIN
 // =========================================================================
 async function loadAdminResults(sheetName) {
   currentAdminSheet = sheetName;
@@ -499,7 +495,7 @@ function renderAdminTable(results) {
   tbody.innerHTML = "";
 
   if (results.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px;">Belum ada peserta didik yang mengirimkan jawaban pada sheet ini.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:24px;">Belum ada peserta didik yang mengirimkan jawaban pada sheet ini.</td></tr>`;
     return;
   }
 
@@ -514,12 +510,18 @@ function renderAdminTable(results) {
     }).join("");
 
     const activeScore = item.skorTersimpan !== "" ? item.skorTersimpan : item.skorOtomatis;
+    const violNum = Number(item.pelanggaran) || 0;
+    const violBadge = violNum > 0
+      ? `<span class="viol-badge viol-warn">⚠️ ${violNum}x Keluar</span>`
+      : `<span class="viol-badge viol-clean">✔ 0 (Aman)</span>`;
 
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td>${escapeHtml(item.no)}</td>
+      <td style="white-space:nowrap; font-size:0.84rem; color:#475569;">${escapeHtml(item.waktuKirim || "-")}</td>
       <td><strong>${escapeHtml(item.nama)}</strong></td>
       <td>${escapeHtml(item.kelas)}</td>
+      <td>${violBadge}</td>
       <td><div class="ans-badges">${pillsHtml}</div></td>
       <td><strong>${item.skorOtomatis}</strong></td>
       <td>
