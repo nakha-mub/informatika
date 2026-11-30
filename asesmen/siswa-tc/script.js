@@ -451,7 +451,7 @@ function renderAdminClasses() {
     const card = document.createElement("div");
     card.className = `class-card ${currentAdminSheet === sheetName ? "active-sheet" : ""}`;
     card.innerHTML = `
-      <div class="class-icon">${escapeHtml(sheetName)}</div>
+      <div class="class-icon"><code>INF</code></div>
       <h3>Hasil Kelas ${escapeHtml(sheetName)}</h3>
       <span>Klik untuk lihat & koreksi nilai</span>
     `;
