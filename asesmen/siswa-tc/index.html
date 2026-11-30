@@ -12,7 +12,7 @@
     <div class="container topbar-inner">
       <div class="brand" onclick="handleBrandClick()">
         <span class="brand-badge">SMANKO SULSEL</span>
-        <span>Ujian Online Siswa TC</span>
+        <span>Portal Ujian Online Siswa TC</span>
       </div>
       <div class="nav-actions">
         <button id="btnNavHome" class="btn btn-ghost" onclick="handleBrandClick()">Beranda</button>
@@ -104,7 +104,7 @@
       <div class="admin-header-bar admin-flex-header">
         <div>
           <h2>Panel Admin & Koreksi Jawaban</h2>
-          <p>Kelola token ujian serta pilih sheet kelas untuk melihat hasil crosscheck dan mengubah skor.</p>
+          <p>Kelola token ujian serta pilih sheet kelas untuk melihat hasil crosscheck, waktu kirim, pelanggaran, dan mengubah skor.</p>
         </div>
 
         <!-- MENU GANTI TOKEN UJIAN -->
@@ -136,8 +136,10 @@
             <thead>
               <tr>
                 <th>No</th>
+                <th>Waktu Kirim</th>
                 <th>Nama Peserta Didik</th>
                 <th>Kelas</th>
+                <th>Pelanggaran</th>
                 <th>Rincian Jawaban (Crosscheck Kunci)</th>
                 <th>Skor Otomatis</th>
                 <th>Ubah / Simpan Nilai</th>
@@ -203,7 +205,7 @@
       <div class="alarm-icon">🚨</div>
       <h2>PERINGATAN PELANGGARAN UJIAN!</h2>
       <p>Sistem mendeteksi Anda meninggalkan halaman ujian (membuka tab lain atau berpindah aplikasi).</p>
-      <p class="alarm-sub">Segera kembali fokus ke halaman ujian dan tekan tombol di bawah untuk mematikan alarm.</p>
+      <p class="alarm-sub">Pelanggaran ini tercatat dan akan dilaporkan kepada guru/pengawas. Segera tekan tombol di bawah untuk mematikan alarm.</p>
       <button type="button" class="btn btn-danger btn-lg" style="width:100%; margin-top:16px;" onclick="acknowledgeAlarm()">
         Saya Mengerti & Matikan Alarm
       </button>
